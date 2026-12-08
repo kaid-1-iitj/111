@@ -1,5 +1,5 @@
 /* Sadhana Tracker — lightweight service worker */
-const CACHE = 'sadhana-v7';
+const CACHE = 'sadhana-v8';
 const SHELL = [
   './',
   './index.html',
@@ -67,4 +67,23 @@ self.addEventListener('fetch', e => {
       }).catch(() => caches.match('./index.html')))
     );
   }
+});
+
+/* ---- Daily reminder (Web Push, sent by the backend at 11:00) ---- */
+self.addEventListener('push', e => {
+  e.waitUntil(self.registration.showNotification('Time to log your sadhana', {
+    body: 'Take a moment to log today\u2019s practice.',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    tag: 'sadhana-daily',
+    data: { url: './' },
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if ('focus' in c) return c.focus();
+    return clients.openWindow('./');
+  }));
 });

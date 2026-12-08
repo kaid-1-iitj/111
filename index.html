@@ -823,6 +823,23 @@
     .quote-text { font-size: 18px; line-height: 1.6; }
     .quote-sig { font-size: 24px; margin-top: 8px; }
     .practices { flex: 0 0 auto; }
+
+    /* Bell, Today/Yesterday switch, roadmap frame */
+    .hbell { background: none; border: none; color: rgba(255,255,255,0.7); display: inline-flex; padding: 2px; -webkit-tap-highlight-color: transparent; }
+    .hbell svg { width: 21px; height: 21px; fill: none; transition: fill 0.2s, color 0.2s; }
+    .hbell.on { color: #FFB23E; }
+    .hbell.on svg { fill: #FFB23E; }
+    .daypick { display: flex; gap: 4px; padding: 4px; margin: 0 0 10px; background: var(--muted); border-radius: 999px; }
+    .daypick button { flex: 1; border: none; background: none; border-radius: 999px; padding: 8px 0; font-family: var(--font-head); font-weight: 700; font-size: 13px; color: var(--mid); transition: background 0.2s, color 0.2s; }
+    .daypick button.on { background: #fff; color: var(--terracotta); box-shadow: 0 1px 6px rgba(90,60,30,0.12); }
+    .quote-card { min-height: 110px; }
+    #view-roadmap { overflow: hidden; background: #fff; }
+    #view-roadmap iframe { width: 100%; height: 100%; border: 0; display: block; }
+    #view-roadmap.hidden { display: none; }
+    .tab .tab-lbl { display: none; }
+    .tab.active .tab-lbl { display: inline; }
+    .tab { padding: 0 16px; }
+    .tab.active { padding: 0 20px 0 16px; }
   </style>
 </head>
 <body>
@@ -871,6 +888,9 @@
     <div class="header-title">Today's Practice</div>
   </div>
   <div class="header-right">
+    <button class="hbell" id="hbell" onclick="toggleReminder()" aria-label="Daily 11:00 reminder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+    </button>
     <div class="hstreak" id="hstreak" title="Day streak">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.9 3.4 5 5.4 5 10a5 5 0 0 1-10 0c0-2 1-3.3 2-4.3.2 1.4.9 2 2 2 0-3-.4-5 1-7.7z"/></svg>
       <span id="day-num">0</span>
@@ -891,6 +911,11 @@
     <div class="quote-card">
       <div class="quote-text" id="quote-text"></div>
       <div class="quote-sig">– Sadhguru</div>
+    </div>
+
+    <div class="daypick" id="daypick" role="tablist" aria-label="Which day to log">
+      <button class="on" data-day="today" onclick="setEditDay('today')">Today</button>
+      <button data-day="yesterday" onclick="setEditDay('yesterday')">Yesterday</button>
     </div>
 
     <div class="practices">
@@ -986,6 +1011,11 @@
 </section>
 </div><!-- /view-history -->
 
+<!-- VIEW: Roadmap (system design plan, its own page) -->
+<div class="view hidden" id="view-roadmap">
+  <iframe id="roadmap-frame" title="System Design Roadmap" loading="lazy"></iframe>
+</div><!-- /view-roadmap -->
+
 </div><!-- /app-body -->
 
 <!-- ── Bottom tab bar ── -->
@@ -1013,6 +1043,10 @@
       <rect x="13" y="13" width="8" height="8" rx="1.5" opacity="1"/>
     </svg>
     <span class="tab-lbl">Yatra</span>
+  </button>
+  <button class="tab" id="tab-roadmap" onclick="switchTab('roadmap')" aria-label="Roadmap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>
+    <span class="tab-lbl">Roadmap</span>
   </button>
 </nav>
 
@@ -1069,6 +1103,7 @@ const S = {
   todayKey: '',
   viewMonth: null, // Date (1st of month) shown in the calendar
   sheetKey: null,  // day currently open in the sheet
+  editKey: '',     // day the Today tab is logging (today, or yesterday)
   pickCycles: 1,
 };
 
@@ -1170,6 +1205,7 @@ function setDailyQuote() {
 
 function init() {
   S.todayKey = todayKey();
+  S.editKey  = S.todayKey;
   const now  = new Date();
   S.viewMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -1256,15 +1292,23 @@ function loadData() {
 }
 
 function fillToday() {
-  const td = S.data[S.todayKey];
-  if (td) {
-    S.cycles    = Number(td.cycles) || 0;
-    S.shambhavi = !!td.shambhavi;
-    S.bhuta     = !!td.bhuta;
-    S.devi      = !!td.devi;
-  }
+  const d = S.data[S.editKey || S.todayKey];
+  S.cycles    = d ? Number(d.cycles) || 0 : 0;
+  S.shambhavi = !!(d && d.shambhavi);
+  S.bhuta     = !!(d && d.bhuta);
+  S.devi      = !!(d && d.devi);
   renderCards();
 }
+
+/* Today / Yesterday switch on the Today tab */
+function setEditDay(which) {
+  S.editKey = which === 'yesterday' ? addDays(S.todayKey, -1) : S.todayKey;
+  document.querySelectorAll('#daypick button').forEach(b => b.classList.toggle('on', b.dataset.day === which));
+  document.getElementById('cta-text').textContent = which === 'yesterday' ? 'Save yesterday' : 'Shambhoo';
+  buzz(8);
+  fillToday();
+}
+function ctaLabel() { return S.editKey === S.todayKey ? 'Shambhoo' : 'Save yesterday'; }
 
 function normalizeDate(v) {
   if (!v) return '';
@@ -1362,17 +1406,18 @@ async function saveToday() {
   const btn = document.getElementById('cta');
   const msg = document.getElementById('save-msg');
 
+  const key = S.editKey || S.todayKey;
   const entry = {
-    date:      S.todayKey,
+    date:      key,
     cycles:    S.cycles,
     shambhavi: S.shambhavi,
     bhuta:     S.bhuta,
     devi:      S.devi,
-    restored:  (S.data[S.todayKey] && S.data[S.todayKey].restored) || [],
+    restored:  (S.data[key] && S.data[key].restored) || [],
   };
 
   // Local cache first — always works, the day is never lost
-  S.data[S.todayKey] = entry;
+  S.data[key] = entry;
   persist();
   refreshHero();
   renderYatra();
@@ -1389,7 +1434,7 @@ async function saveToday() {
     msg.textContent = '✓ Saved on device · cloud sync failed';
   }
   btn.disabled = false;
-  document.getElementById('cta-text').textContent = 'Shambhoo';
+  document.getElementById('cta-text').textContent = ctaLabel();
   setTimeout(() => { msg.textContent = ''; msg.className = 'save-msg'; }, 3500);
 }
 
@@ -1641,18 +1686,62 @@ function handleOverlayClick(e) { if (e.target === document.getElementById('overl
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
 /* ============================================================
+   DAILY 11:00 REMINDER (Web Push)
+   ============================================================ */
+const VAPID_PUB = 'BBBcJLusg77-pjeQ0vLgk7GlloJBrymnzgASQ6EGIaC3ti6J3V7g6f9zyvdpgKX7W4oka8JxE735vzPQ8ZS081Y';
+function b64uToBytes(s) {
+  s = (s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+async function currentSub() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); }
+  catch (e) { return null; }
+}
+async function refreshBell() {
+  const sub = await currentSub();
+  document.getElementById('hbell').classList.toggle('on', !!sub && Notification.permission === 'granted');
+}
+async function toggleReminder() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    toast('Install the app to your home screen to get reminders'); return;
+  }
+  let sub = await currentSub();
+  if (sub && Notification.permission === 'granted') {
+    if (confirm('Reminder is on for 11:00 AM every day.\n\nSend a test notification now?')) {
+      const ok = await postJSON({ action: 'push-test', sub: sub.toJSON() });
+      toast(ok ? 'Test sent — check your notifications' : 'Could not send the test');
+    }
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('Notifications are blocked for this app'); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(VAPID_PUB) });
+    const ok = await postJSON({ action: 'push-sub', sub: sub.toJSON() });
+    toast(ok ? 'Reminder set for 11:00 AM every day' : 'Saved on device · could not reach the server');
+  } catch (e) { toast('Could not turn on reminders'); console.warn(e); }
+  refreshBell();
+}
+
+/* ============================================================
    TAB SWITCHING
    ============================================================ */
 function switchTab(name) {
-  const isHistory = name === 'history';
-  document.getElementById('view-today').classList.toggle('hidden', isHistory);
-  document.getElementById('view-history').classList.toggle('hidden', !isHistory);
-  document.getElementById('tab-today').classList.toggle('active', !isHistory);
-  document.getElementById('tab-history').classList.toggle('active', isHistory);
-  if (isHistory) {
+  ['today', 'history', 'roadmap'].forEach(n => {
+    document.getElementById('view-' + n).classList.toggle('hidden', n !== name);
+    document.getElementById('tab-' + n).classList.toggle('active', n === name);
+  });
+  document.querySelector('.header-title').textContent = name === 'roadmap' ? 'Roadmap' : "Today's Practice";
+  if (name === 'history') {
     renderYatra();
     const hs = document.getElementById('heat-scroll');
     hs.scrollLeft = hs.scrollWidth;       // open on today (right edge)
+  }
+  if (name === 'roadmap') {
+    const f = document.getElementById('roadmap-frame');
+    if (!f.getAttribute('src')) f.setAttribute('src', 'roadmap.html');   // load on first open
   }
 }
 
@@ -1682,6 +1771,7 @@ if ('serviceWorker' in navigator) {
 }
 
 init();
+refreshBell();
 </script>
 </body>
 </html>
