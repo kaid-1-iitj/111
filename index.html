@@ -55,7 +55,10 @@
       flex-direction: column;
       -webkit-font-smoothing: antialiased;
     }
-    button { font-family: inherit; cursor: pointer; }
+    button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    button:focus { outline: none; }
+    button:focus-visible { outline: 2px solid rgba(236,103,27,0.5); outline-offset: 2px; }
+    .pcard, .tab-bar, .header { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 
     /* ─── Header ─────────────────────────────────────── */
     .header {
