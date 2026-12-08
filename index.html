@@ -827,22 +827,15 @@
     .quote-sig { font-size: 24px; margin-top: 8px; }
     .practices { flex: 0 0 auto; }
 
-    /* Bell, Today/Yesterday switch, roadmap frame */
+    /* Bell and Today/Yesterday switch */
     .hbell { background: none; border: none; color: rgba(255,255,255,0.7); display: inline-flex; padding: 2px; -webkit-tap-highlight-color: transparent; }
     .hbell svg { width: 21px; height: 21px; fill: none; transition: fill 0.2s, color 0.2s; }
     .hbell.on { color: #FFB23E; }
     .hbell.on svg { fill: #FFB23E; }
     .daypick { display: flex; gap: 4px; padding: 4px; margin: 0 0 10px; background: var(--muted); border-radius: 999px; }
-    .daypick button { flex: 1; border: none; background: none; border-radius: 999px; padding: 8px 0; font-family: var(--font-head); font-weight: 700; font-size: 13px; color: var(--mid); transition: background 0.2s, color 0.2s; }
+    .daypick button { -webkit-tap-highlight-color: transparent; outline: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; flex: 1; border: none; background: none; border-radius: 999px; padding: 8px 0; font-family: var(--font-head); font-weight: 700; font-size: 13px; color: var(--mid); transition: background 0.2s, color 0.2s; }
     .daypick button.on { background: #fff; color: var(--terracotta); box-shadow: 0 1px 6px rgba(90,60,30,0.12); }
     .quote-card { min-height: 110px; }
-    #view-roadmap { overflow: hidden; background: #fff; }
-    #view-roadmap iframe { width: 100%; height: 100%; border: 0; display: block; }
-    #view-roadmap.hidden { display: none; }
-    .tab .tab-lbl { display: none; }
-    .tab.active .tab-lbl { display: inline; }
-    .tab { padding: 0 16px; }
-    .tab.active { padding: 0 20px 0 16px; }
   </style>
 </head>
 <body>
@@ -1014,11 +1007,6 @@
 </section>
 </div><!-- /view-history -->
 
-<!-- VIEW: Roadmap (system design plan, its own page) -->
-<div class="view hidden" id="view-roadmap">
-  <iframe id="roadmap-frame" title="System Design Roadmap" loading="lazy"></iframe>
-</div><!-- /view-roadmap -->
-
 </div><!-- /app-body -->
 
 <!-- ── Bottom tab bar ── -->
@@ -1046,10 +1034,6 @@
       <rect x="13" y="13" width="8" height="8" rx="1.5" opacity="1"/>
     </svg>
     <span class="tab-lbl">Yatra</span>
-  </button>
-  <button class="tab" id="tab-roadmap" onclick="switchTab('roadmap')" aria-label="Roadmap">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>
-    <span class="tab-lbl">Roadmap</span>
   </button>
 </nav>
 
@@ -1732,19 +1716,15 @@ async function toggleReminder() {
    TAB SWITCHING
    ============================================================ */
 function switchTab(name) {
-  ['today', 'history', 'roadmap'].forEach(n => {
-    document.getElementById('view-' + n).classList.toggle('hidden', n !== name);
-    document.getElementById('tab-' + n).classList.toggle('active', n === name);
-  });
-  document.querySelector('.header-title').textContent = name === 'roadmap' ? 'Roadmap' : "Today's Practice";
-  if (name === 'history') {
+  const isHistory = name === 'history';
+  document.getElementById('view-today').classList.toggle('hidden', isHistory);
+  document.getElementById('view-history').classList.toggle('hidden', !isHistory);
+  document.getElementById('tab-today').classList.toggle('active', !isHistory);
+  document.getElementById('tab-history').classList.toggle('active', isHistory);
+  if (isHistory) {
     renderYatra();
     const hs = document.getElementById('heat-scroll');
     hs.scrollLeft = hs.scrollWidth;       // open on today (right edge)
-  }
-  if (name === 'roadmap') {
-    const f = document.getElementById('roadmap-frame');
-    if (!f.getAttribute('src')) f.setAttribute('src', 'roadmap.html');   // load on first open
   }
 }
 
